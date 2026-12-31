@@ -49,8 +49,10 @@ merging the release pull request. Merging it starts [Release](.github/workflows/
 which creates a tag and a draft GitHub release. The tag starts
 [Release artifacts](.github/workflows/artifacts.yml). It builds the Wasm
 module, records GitHub build provenance, signs the module with Cosign and
-verifies the uploaded files before making the draft public. This plugin
-ships through GitHub Releases only.
+verifies the uploaded files before making the draft public. GitHub Releases
+ships `satz-plugin-syntect.wasm` and its `.sigstore.json` signature bundle.
+The workflow uses the package name for the public filename and converts
+hyphens to underscores to locate Cargo’s build output.
 
 To retry, run **Release artifacts** on the existing tag. If an uploaded file
 differs from the rebuild, investigate the mismatch. Never replace a released

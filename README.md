@@ -19,15 +19,15 @@ with Rustup installed.
 rustup target add wasm32-unknown-unknown
 cargo build --locked --release --target wasm32-unknown-unknown
 release_dir="${CARGO_TARGET_DIR:-$PWD/target}/wasm32-unknown-unknown/release"
-cp "$release_dir/satz_plugin_syntect.wasm" "$release_dir/plugin.wasm"
-export MODULE="$(cd "$release_dir" && pwd)/plugin.wasm"
+export MODULE="$(cd "$release_dir" && pwd)/satz-plugin-syntect.wasm"
+cp "$release_dir/satz_plugin_syntect.wasm" "$MODULE"
 ```
 
 Cargo can hard-link its build output. The copy gives Satz an independent
 file to install.
 
-If you already have a [verified release](#verify-a-release),
-set `MODULE` to the absolute path of the downloaded `plugin.wasm` instead.
+If you prefer a prebuilt module, [verify the release](#verify-a-release).
+Those commands also set `MODULE` for installation.
 
 From your **site root**, install the module.
 
@@ -35,7 +35,9 @@ From your **site root**, install the module.
 satz plugins install --local "$MODULE"
 ```
 
-Use the version printed by the installer in `satz.toml`.
+Installation saves the module in the project’s plugin store. To use it,
+append this entry to `satz.toml` with the version printed by the installer.
+The first `tag` selects the store. The second matches the `--local` install.
 
 ```toml
 [[plugins]]
@@ -55,8 +57,8 @@ satz plugins info satz-plugin-syntect --registry-name default
 satz plugins install satz-plugin-syntect --version 0.1.0 --registry-name default
 ```
 
-Use the same version and catalogue URL in `satz.toml`. If your project
-overrides the default registry, change `catalog_url` accordingly.
+For a registry install, use `registry_url` in place of `local`. Set
+`catalog_url` and `version` to match the installation.
 
 ```toml
 [[plugins]]
@@ -135,21 +137,26 @@ pre .hl-keyword {
 
 Use a current GitHub CLI and Cosign. In an empty directory, set `TAG` to
 the release tag and `COMMIT` to the full commit ID you reviewed independently.
-The release has one installable file and its signature bundle.
+Releases after v0.1.0 use `satz-plugin-syntect.wasm` and
+`satz-plugin-syntect.wasm.sigstore.json`. The commands below also handle
+the original filenames for v0.1.0.
 
 ```sh
 set -eu
 : "${TAG:?Set the reviewed release tag}" "${COMMIT:?Set the reviewed commit ID}"
 repo=satz-rs/satz-plugin-syntect
 workflow="$repo/.github/workflows/artifacts.yml"
-gh release download "$TAG" --repo "$repo" -p plugin.wasm -p plugin.wasm.sigstore.json
-cosign verify-blob --bundle plugin.wasm.sigstore.json \
+file=satz-plugin-syntect.wasm
+if [ "$TAG" = v0.1.0 ]; then file=plugin.wasm; fi
+gh release download "$TAG" --repo "$repo" -p "$file" -p "$file.sigstore.json"
+cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-identity "https://github.com/$workflow@refs/tags/$TAG" \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com plugin.wasm
-gh attestation verify plugin.wasm --repo "$repo" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com "$file"
+gh attestation verify "$file" --repo "$repo" \
   --signer-workflow "$workflow" --source-ref "refs/tags/$TAG" \
   --source-digest "$COMMIT" --deny-self-hosted-runners
-sha256sum plugin.wasm
+sha256sum "$file"
+export MODULE="$PWD/$file"
 ```
 
 Only install the module if both checks pass. See the
