@@ -12,7 +12,7 @@ cargo build --locked --release --target wasm32-unknown-unknown
 ```
 
 CI runs `cargo llvm-cov nextest --locked --lib --fail-under-lines 80`.
-See [the installation guide](docs/guide.md) to try your build on a site.
+See [the installation instructions](README.md#local-module) to try your build on a site.
 
 ## Add a grammar
 
