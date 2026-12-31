@@ -27,7 +27,7 @@ The release has one installable file and its signature bundle.
 ```sh
 set -eu
 : "${TAG:?Set the reviewed release tag}" "${COMMIT:?Set the reviewed commit ID}"
-repo=satz-rs/satz-syntect
+repo=satz-rs/satz-plugin-syntect
 workflow="$repo/.github/workflows/artifacts.yml"
 gh release download "$TAG" --repo "$repo" -p plugin.wasm -p plugin.wasm.sigstore.json
 cosign verify-blob --bundle plugin.wasm.sigstore.json \

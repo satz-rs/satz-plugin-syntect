@@ -1,4 +1,4 @@
-# satz-syntect
+# satz-plugin-syntect
 
 Highlight Markdown and AsciiDoc code blocks at build time. [Syntect](https://github.com/trishume/syntect)
 identifies the tokens, Satz escapes the source and writes HTML, and your
@@ -19,7 +19,7 @@ with Rustup installed.
 rustup target add wasm32-unknown-unknown
 cargo build --locked --release --target wasm32-unknown-unknown
 release_dir="${CARGO_TARGET_DIR:-$PWD/target}/wasm32-unknown-unknown/release"
-cp "$release_dir/satz_highlight_guest.wasm" "$release_dir/plugin.wasm"
+cp "$release_dir/satz_plugin_syntect.wasm" "$release_dir/plugin.wasm"
 export MODULE="$(cd "$release_dir" && pwd)/plugin.wasm"
 ```
 
@@ -42,17 +42,17 @@ Use the version printed by the installer in `satz.toml`.
 tag = "installed_source"
 [plugins.value.key]
 tag = "local"
-value = { name = "satz-syntect", version = "0.1.0" }
+value = { name = "satz-plugin-syntect", version = "0.1.0" }
 ```
 
 ### Registry
 
-Once your registry lists `satz-syntect`, run these commands from your site
+Once your registry lists `satz-plugin-syntect`, run these commands from your site
 root. Replace the example version with one listed by `plugins info`.
 
 ```sh
-satz plugins info satz-syntect --registry-name default
-satz plugins install satz-syntect --version 0.1.0 --registry-name default
+satz plugins info satz-plugin-syntect --registry-name default
+satz plugins install satz-plugin-syntect --version 0.1.0 --registry-name default
 ```
 
 Use the same version and catalogue URL in `satz.toml`. If your project
@@ -63,7 +63,7 @@ overrides the default registry, change `catalog_url` accordingly.
 tag = "installed_source"
 [plugins.value.key]
 tag = "registry_url"
-value = { catalog_url = "https://satz-rs.github.io/satz-plugins/catalog.json", name = "satz-syntect", version = "0.1.0" }
+value = { catalog_url = "https://satz-rs.github.io/satz-plugins/catalog.json", name = "satz-plugin-syntect", version = "0.1.0" }
 ```
 
 ## Highlight a code block

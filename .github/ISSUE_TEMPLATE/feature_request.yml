@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a change to satz-syntect.
+description: Suggest a change to satz-plugin-syntect.
 body:
   - type: markdown
     attributes:

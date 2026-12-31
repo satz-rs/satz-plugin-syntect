@@ -1,9 +1,9 @@
 [package]
-name = "satz-highlight-guest"
+name = "satz-plugin-syntect"
 version = "0.1.0"
 edition = "2024"
 description = "Build-time syntax highlighting for Satz with Syntect"
-repository = "https://github.com/satz-rs/satz-syntect"
+repository = "https://github.com/satz-rs/satz-plugin-syntect"
 license = "MIT OR Apache-2.0"
 publish = false
 [workspace]
