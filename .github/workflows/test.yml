@@ -1,0 +1,22 @@
+name: Test
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd
+        with:
+          tool: cargo-nextest,cargo-llvm-cov
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo build --locked --release --target wasm32-unknown-unknown
+      - run: cargo llvm-cov nextest --locked --lib --fail-under-lines 80

@@ -1,0 +1,103 @@
+name: Release artifacts
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: artifacts-${{ github.ref }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check release tag
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[0].version')
+          [[ "$GITHUB_REF" == "refs/tags/v$version" ]]
+          git merge-base --is-ancestor HEAD "origin/$DEFAULT_BRANCH"
+      - name: Compile the plugin
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --locked --release --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/satz_highlight_guest.wasm plugin.wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: plugin
+          path: plugin.wasm
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: plugin
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v3.1.6
+      - name: Check the release and preserve existing assets
+        run: |
+          # The tag event can arrive before release-plz has created the draft.
+          for attempt in {1..12}; do
+            if gh release view "$TAG" --json isDraft,isPrerelease,assets > release.json; then break; fi
+            sleep 5
+          done
+          jq -e '.isPrerelease == false' release.json
+          [[ $(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha) == "$GITHUB_SHA" ]]
+          mkdir existing
+          for file in plugin.wasm plugin.wasm.sigstore.json; do
+            if jq -e --arg name "$file" 'any(.assets[]; .name == $name)' release.json >/dev/null; then
+              gh release download "$TAG" -p "$file" --dir existing
+            fi
+          done
+          if [[ -f existing/plugin.wasm ]]; then cmp plugin.wasm existing/plugin.wasm; fi
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: plugin.wasm
+          create-storage-record: false
+      - name: Sign the module and verify the signature
+        run: |
+          if [[ -f existing/plugin.wasm.sigstore.json ]]; then
+            cp existing/plugin.wasm.sigstore.json .
+          else
+            cosign sign-blob --yes --bundle plugin.wasm.sigstore.json plugin.wasm
+          fi
+          cosign verify-blob --bundle plugin.wasm.sigstore.json \
+            --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com plugin.wasm
+      - name: Verify the uploaded files before publishing the draft
+        run: |
+          for file in plugin.wasm plugin.wasm.sigstore.json; do
+            if [[ ! -f existing/$file ]]; then gh release upload "$TAG" "$file"; fi
+          done
+          gh release download "$TAG" -p plugin.wasm -p plugin.wasm.sigstore.json --dir verified
+          cmp plugin.wasm verified/plugin.wasm
+          cmp plugin.wasm.sigstore.json verified/plugin.wasm.sigstore.json
+          gh attestation verify verified/plugin.wasm --repo "$GH_REPO" \
+            --signer-workflow "$GH_REPO/.github/workflows/artifacts.yml" \
+            --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          [[ $(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha) == "$GITHUB_SHA" ]]
+          if jq -e '.isDraft' release.json; then gh release edit "$TAG" --draft=false; fi
