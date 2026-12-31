@@ -1,0 +1,7 @@
+{
+  "hl-keyword": { "bold": true },
+  "hl-comment": { "italic": true },
+  "hl-function": { "bold": true },
+  "hl-type": { "bold": true },
+  "hl-tag": { "bold": true }
+}

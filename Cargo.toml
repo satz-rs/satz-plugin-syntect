@@ -1,0 +1,38 @@
+[package]
+name = "satz-highlight-guest"
+version = "0.1.0"
+edition = "2024"
+description = "Build-time syntax highlighting for Satz with Syntect"
+repository = "https://github.com/satz-rs/satz-syntect"
+license = "MIT OR Apache-2.0"
+publish = false
+[workspace]
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+# Pure-Rust fancy-regex engine (no Oniguruma C library) and the bundled
+# default syntax set. Themes and syntect's HTML output are not used: the
+# guest returns styled ranges into the source.
+syntect = { version = "=5.3.0", default-features = false, features = ["parsing", "regex-fancy"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["unbounded_depth"] }
+satz-wit = "0.2"
+[build-dependencies]
+syntect = { version = "=5.3.0", default-features = false, features = ["default-syntaxes", "regex-fancy", "yaml-load"] }
+satz-wit = { version = "0.2", default-features = false, features = ["build"] }
+serde_json = { version = "1", features = ["unbounded_depth"] }
+sha2 = "0.10.9"
+
+[profile.dev]
+debug = 0
+incremental = false
+[profile.test]
+debug = 0
+incremental = false
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+
+[lints.clippy]
+unwrap_used = "deny"
