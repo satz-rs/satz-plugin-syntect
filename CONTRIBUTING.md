@@ -32,4 +32,37 @@ The [hook](.githooks/commit-msg) lists the accepted types. Sign off with
 Use `-S` to sign with your configured key.
 
 See the [code of conduct](CODE_OF_CONDUCT.md), [accessibility guidance](ACCESSIBILITY.md),
-[security policy](SECURITY.md) and [release process](docs/releases.md).
+and the [security policy](SECURITY.md).
+
+## Prepare a release
+
+Each push to `master` runs [Release PR](.github/workflows/release-pr.yml).
+When changes qualify for a release, release-plz opens or updates the release
+pull request. To retry, choose **Actions → Release PR → Run workflow** and
+select `master`.
+
+The GitHub App needs write access to contents and pull requests in this
+repository. Set the Actions secrets `APP_ID` and `APP_PRIVATE_KEY` for the app.
+
+Review the version, changelog, dependency changes and test results before
+merging the release pull request. Merging it starts [Release](.github/workflows/release.yml),
+which creates a tag and a draft GitHub release. The tag starts
+[Release artifacts](.github/workflows/artifacts.yml). It builds the Wasm
+module, records GitHub build provenance, signs the module with Cosign and
+verifies the uploaded files before making the draft public. This plugin
+ships through GitHub Releases only.
+
+To retry, run **Release artifacts** on the existing tag. If an uploaded file
+differs from the rebuild, investigate the mismatch. Never replace a released
+module under the same version.
+
+## Registry review
+
+Pin the expected repository and workflow in the registry policy. Follow the
+[release verification steps](README.md#verify-a-release) using the reviewed
+commit. Check the embedded plugin name, version and supported host range
+before adding the Wasm URL and SHA-256 digest to the catalogue.
+
+Reject digest changes for any previously accepted version. Keep the signature
+and provenance as review evidence. The installer checks the downloaded bytes
+against the catalogue, so users must trust the configured catalogue.

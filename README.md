@@ -26,7 +26,7 @@ export MODULE="$(cd "$release_dir" && pwd)/plugin.wasm"
 Cargo can hard-link its build output. The copy gives Satz an independent
 file to install.
 
-If you already have a [verified release](docs/releases.md#verify-a-release),
+If you already have a [verified release](#verify-a-release),
 set `MODULE` to the absolute path of the downloaded `plugin.wasm` instead.
 
 From your **site root**, install the module.
@@ -131,10 +131,35 @@ pre .hl-keyword {
 }
 ```
 
+## Verify a release
+
+Use a current GitHub CLI and Cosign. In an empty directory, set `TAG` to
+the release tag and `COMMIT` to the full commit ID you reviewed independently.
+The release has one installable file and its signature bundle.
+
+```sh
+set -eu
+: "${TAG:?Set the reviewed release tag}" "${COMMIT:?Set the reviewed commit ID}"
+repo=satz-rs/satz-plugin-syntect
+workflow="$repo/.github/workflows/artifacts.yml"
+gh release download "$TAG" --repo "$repo" -p plugin.wasm -p plugin.wasm.sigstore.json
+cosign verify-blob --bundle plugin.wasm.sigstore.json \
+  --certificate-identity "https://github.com/$workflow@refs/tags/$TAG" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com plugin.wasm
+gh attestation verify plugin.wasm --repo "$repo" \
+  --signer-workflow "$workflow" --source-ref "refs/tags/$TAG" \
+  --source-digest "$COMMIT" --deny-self-hosted-runners
+sha256sum plugin.wasm
+```
+
+Only install the module if both checks pass. See the
+[Cosign verification guide](https://docs.sigstore.dev/cosign/verifying/verify/)
+and [GitHub CLI verification options](https://cli.github.com/manual/gh_attestation_verify).
+
 ## Contributing
 
 See [how to add a grammar](CONTRIBUTING.md#add-a-grammar), the
-[security policy](SECURITY.md) and the [release process](docs/releases.md).
+[security policy](SECURITY.md) and the [release process](CONTRIBUTING.md#prepare-a-release).
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
 See [third-party notices](NOTICES.md) for bundled dependencies.
