@@ -3,8 +3,8 @@
 ## Prepare a release
 
 The release manager runs **Release PR** on `master`. The GitHub App needs
-access to this repository, with the client ID and private key provided as
-`APP_CLIENT_ID` and `APP_PRIVATE_KEY`. It needs permission to write contents
+access to this repository, with its ID and private key provided as
+`APP_ID` and `APP_PRIVATE_KEY`. It needs permission to write contents
 and pull requests.
 
 Review the version, changelog, dependency changes and test results. Merging
