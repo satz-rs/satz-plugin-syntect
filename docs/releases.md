@@ -2,7 +2,12 @@
 
 ## Prepare a release
 
-The release manager runs **Release PR** on `master`. The GitHub App needs
+Each push to `master` runs [Release PR](../.github/workflows/release-pr.yml).
+When changes qualify for a release, release-plz opens or updates the release
+pull request. To retry, choose **Actions → Release PR → Run workflow** and
+select `master`.
+
+The GitHub App needs
 access to this repository, with its ID and private key provided as
 `APP_ID` and `APP_PRIVATE_KEY`. It needs permission to write contents
 and pull requests.
