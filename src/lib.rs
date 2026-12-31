@@ -204,6 +204,32 @@ path = 'C:\tmp'
     }
 
     #[test]
+    fn toml_distinguishes_numeric_dotted_keys_from_decimal_values() {
+        let source = "servers.0.port = 8080\n3.14159 = 3.14159\n";
+        let spans = highlight_spans(&set(), "toml", source).expect("TOML is supported");
+        let mut tokens = spans
+            .iter()
+            .map(|span| (&source[span.start as usize..span.end as usize], span.class));
+        for expected in [
+            ("servers", "hl-attribute"),
+            (".", "hl-punctuation"),
+            ("0", "hl-attribute"),
+            (".", "hl-punctuation"),
+            ("port", "hl-attribute"),
+            ("=", "hl-operator"),
+            ("8080", "hl-number"),
+            ("3", "hl-attribute"),
+            (".", "hl-punctuation"),
+            ("14159", "hl-attribute"),
+            ("=", "hl-operator"),
+            ("3.14159", "hl-number"),
+        ] {
+            assert_eq!(tokens.next(), Some(expected));
+        }
+        assert_eq!(tokens.next(), None);
+    }
+
+    #[test]
     fn language_catalogue_and_routes_match_the_embedded_syntax_set() {
         let metadata: Value = serde_json::from_slice(&SATZ_PLUGIN).expect("plugin metadata");
         let routes = metadata["bindings"]["compose-code-block"]["claims"]
