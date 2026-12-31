@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Everyone taking part in satz-syntect deserves respect, whatever their
+Everyone taking part in satz-plugin-syntect deserves respect, whatever their
 background, identity, disability or experience. This covers issues, reviews,
 private project conversations and public events where you represent the project.
 

@@ -129,6 +129,7 @@ mod tests {
     #[test]
     fn the_metadata_declares_one_operation() {
         let meta: Value = serde_json::from_slice(&SATZ_PLUGIN).expect("decode JSON");
+        assert_eq!(meta["identity"]["name"], env!("CARGO_PKG_NAME"));
         assert_eq!(
             meta["bindings"].as_object().expect("expected object").len(),
             1

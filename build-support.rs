@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use syntect::parsing::{SyntaxDefinition, SyntaxSet};
 
-pub const SOURCE_DOMAIN: &str = "satz-highlight-guest-source-v1";
+pub const SOURCE_DOMAIN: &str = "satz-plugin-syntect-source-v1";
 
 pub fn bind() {
     let manifest = PathBuf::from(
@@ -61,7 +61,7 @@ pub fn bind() {
         "toolchain": "rustc 1.99.1",
         "languages": languages
     });
-    satz_wit::build::Plugin::builder("satz-syntect")
+    satz_wit::build::Plugin::builder(env!("CARGO_PKG_NAME"))
         .code_block(claims)
         .named("highlight")
         .settings()

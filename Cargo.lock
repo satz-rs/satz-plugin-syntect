@@ -217,7 +217,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "satz-highlight-guest"
+name = "satz-plugin-syntect"
 version = "0.1.0"
 dependencies = [
  "satz-wit",
