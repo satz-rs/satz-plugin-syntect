@@ -10,7 +10,7 @@ permissions:
 concurrency: artifacts-${{ github.ref }}
 
 env:
-  MODULE: satz-plugin-syntect.wasm.gz
+  MODULE: satz-plugin-syntect.wasm
 
 defaults:
   run:
@@ -36,15 +36,11 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo build --locked --release --target wasm32-unknown-unknown
           # Cargo replaces hyphens with underscores in the library filename.
-          wasm="${MODULE%.gz}"
-          source="target/wasm32-unknown-unknown/release/${wasm//-/_}"
-          gzip -n -6 -c "$source" > "$MODULE"
-          gzip -dc "$MODULE" | cmp - "$source"
+          cp "target/wasm32-unknown-unknown/release/${MODULE//-/_}" "$MODULE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ env.MODULE }}
           path: ${{ env.MODULE }}
-          compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
@@ -75,18 +71,19 @@ jobs:
           done
           jq -e '.isPrerelease == false' release.json
           [[ $(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha) == "$GITHUB_SHA" ]]
+          gzip -n -6 -c "$MODULE" > "$MODULE.gz"
           mkdir existing
-          for file in "$MODULE" "$MODULE.sigstore.json"; do
+          for file in "$MODULE.gz" "$MODULE.sigstore.json"; do
             if jq -e --arg name "$file" 'any(.assets[]; .name == $name)' release.json >/dev/null; then
               gh release download "$TAG" -p "$file" --dir existing
             fi
           done
-          if [[ -f "existing/$MODULE" ]]; then cmp "$MODULE" "existing/$MODULE"; fi
+          if [[ -f "existing/$MODULE.gz" ]]; then cmp "$MODULE.gz" "existing/$MODULE.gz"; fi
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:
           subject-path: ${{ env.MODULE }}
           create-storage-record: false
-      - name: Sign the compressed module and verify the signature
+      - name: Sign the raw Wasm module and verify the signature
         run: |
           if [[ -f "existing/$MODULE.sigstore.json" ]]; then
             cp "existing/$MODULE.sigstore.json" .
@@ -98,10 +95,12 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com "$MODULE"
       - name: Verify the uploaded files before publishing the draft
         run: |
-          for file in "$MODULE" "$MODULE.sigstore.json"; do
+          for file in "$MODULE.gz" "$MODULE.sigstore.json"; do
             if [[ ! -f existing/$file ]]; then gh release upload "$TAG" "$file"; fi
           done
-          gh release download "$TAG" -p "$MODULE" -p "$MODULE.sigstore.json" --dir verified
+          gh release download "$TAG" -p "$MODULE.gz" -p "$MODULE.sigstore.json" --dir verified
+          cmp "$MODULE.gz" "verified/$MODULE.gz"
+          gzip -dc "verified/$MODULE.gz" > "verified/$MODULE"
           cmp "$MODULE" "verified/$MODULE"
           cmp "$MODULE.sigstore.json" "verified/$MODULE.sigstore.json"
           gh attestation verify "verified/$MODULE" --repo "$GH_REPO" \
