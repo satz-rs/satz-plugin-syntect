@@ -10,7 +10,7 @@ permissions:
 concurrency: artifacts-${{ github.ref }}
 
 env:
-  MODULE: satz-plugin-syntect.wasm
+  MODULE: satz-plugin-syntect.wasm.gz
 
 defaults:
   run:
@@ -36,11 +36,15 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo build --locked --release --target wasm32-unknown-unknown
           # Cargo replaces hyphens with underscores in the library filename.
-          cp "target/wasm32-unknown-unknown/release/${MODULE//-/_}" "$MODULE"
+          wasm="${MODULE%.gz}"
+          source="target/wasm32-unknown-unknown/release/${wasm//-/_}"
+          gzip -n -6 -c "$source" > "$MODULE"
+          gzip -dc "$MODULE" | cmp - "$source"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ env.MODULE }}
           path: ${{ env.MODULE }}
+          compression-level: 0
           retention-days: 1
           if-no-files-found: error
 
@@ -82,7 +86,7 @@ jobs:
         with:
           subject-path: ${{ env.MODULE }}
           create-storage-record: false
-      - name: Sign the module and verify the signature
+      - name: Sign the compressed module and verify the signature
         run: |
           if [[ -f "existing/$MODULE.sigstore.json" ]]; then
             cp "existing/$MODULE.sigstore.json" .
