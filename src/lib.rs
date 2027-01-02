@@ -6,7 +6,7 @@
 
 use syntect::parsing::{ParseState, SyntaxSet};
 
-pub mod spans;
+mod spans;
 
 satz_wit::embed_manifest!();
 #[cfg(test)]
@@ -49,7 +49,7 @@ satz_wit::exports!(Highlighter);
 mod abi_tests;
 
 /// Syntect's newline-aware grammars plus our TOML grammar.
-pub fn syntaxes() -> SyntaxSet {
+fn syntaxes() -> SyntaxSet {
     syntect::dumps::from_uncompressed_data(include_bytes!(concat!(
         env!("OUT_DIR"),
         "/syntaxes.packdump"
