@@ -19,6 +19,9 @@ jobs:
           tool: cargo-nextest,cargo-llvm-cov
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo build --locked --release --target wasm32-unknown-unknown
+      - run: cargo nextest run --locked --test contract
+        env:
+          SATZ_TEST_WASM: target/wasm32-unknown-unknown/release/satz_plugin_syntect.wasm
       - run: cargo llvm-cov nextest --locked --lib --fail-under-lines 80
       - run: cargo llvm-cov report --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
