@@ -7,9 +7,11 @@ rustup target add wasm32-unknown-unknown
 cargo fmt --all --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo clippy --locked --target wasm32-unknown-unknown --lib -- -D warnings
-cargo nextest run --locked --lib
-cargo build --locked --release --target wasm32-unknown-unknown
+cargo nextest run --locked
 ```
+
+The integration test builds the release module and calls its public WIT export.
+Set `SATZ_TEST_WASM` to test an existing Wasm file instead.
 
 CI runs `cargo llvm-cov nextest --locked --lib --fail-under-lines 80`.
 See [the installation instructions](README.md#local-module) to try your build on a site.
