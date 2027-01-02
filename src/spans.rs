@@ -5,15 +5,15 @@ use syntect::parsing::{ScopeStack, ScopeStackOp};
 use syntect::util::LinesWithEndings;
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct Span {
-    pub(crate) start: u32,
-    pub(crate) end: u32,
-    pub(crate) class: &'static str,
+pub(super) struct Span {
+    pub(super) start: u32,
+    pub(super) end: u32,
+    pub(super) class: &'static str,
 }
 
 /// Each operation changes the scope starting at its byte offset in the line.
 /// A bad offset, parse failure or scope error leaves the entire code block unhandled.
-pub fn highlight<E>(
+pub(super) fn highlight<E>(
     source: &str,
     mut parse: impl FnMut(&str) -> Result<Vec<(usize, ScopeStackOp)>, E>,
 ) -> Option<Vec<Span>> {
