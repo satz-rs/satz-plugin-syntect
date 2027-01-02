@@ -135,9 +135,9 @@ pre .hl-keyword {
 
 ## Verify a release
 
-Verify the signature and provenance of `satz-plugin-syntect.wasm.gz` before
-unpacking it. The SHA-256 below identifies the download. `MODULE` points
-to the uncompressed file for installation.
+The signature and build attestation cover `satz-plugin-syntect.wasm`.
+Unpack the download before verification. Only install the module after
+both checks pass. The same signature works on the installed bytes.
 
 Use a current GitHub CLI and Cosign. In an empty directory, set `TAG` to
 the release tag and `COMMIT` to the full commit ID you reviewed independently.
@@ -150,19 +150,18 @@ workflow="$repo/.github/workflows/artifacts.yml"
 file=satz-plugin-syntect.wasm
 if [ "$TAG" = v0.1.0 ]; then file=plugin.wasm; fi
 assets=$(gh release view "$TAG" --repo "$repo" --json assets --jq '.assets[].name')
-if printf '%s\n' "$assets" | grep -Fxq "$file.gz"; then file="$file.gz"; fi
-gh release download "$TAG" --repo "$repo" -p "$file" -p "$file.sigstore.json"
+download="$file"
+if printf '%s\n' "$assets" | grep -Fxq "$file.gz"; then download="$file.gz"; fi
+gh release download "$TAG" --repo "$repo" -p "$download" -p "$file.sigstore.json"
+if [ "$download" != "$file" ]; then gzip -dk "$download"; fi
 cosign verify-blob --bundle "$file.sigstore.json" \
   --certificate-identity "https://github.com/$workflow@refs/tags/$TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com "$file"
 gh attestation verify "$file" --repo "$repo" \
   --signer-workflow "$workflow" --source-ref "refs/tags/$TAG" \
   --source-digest "$COMMIT" --deny-self-hosted-runners
-sha256sum "$file"
-case "$file" in
-  *.gz) gzip -dk "$file" ;;
-esac
-export MODULE="$PWD/${file%.gz}"
+sha256sum "$download"
+export MODULE="$PWD/$file"
 ```
 
 Only install the module if both checks pass. See the
