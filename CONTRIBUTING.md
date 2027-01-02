@@ -47,10 +47,10 @@ repository. Set the Actions secrets `APP_ID` and `APP_PRIVATE_KEY` for the app.
 Review the version, changelog, dependency changes and test results before
 merging the release pull request. Merging it starts [Release](.github/workflows/release.yml),
 which creates a tag and a draft GitHub release. The tag starts
-[Release artifacts](.github/workflows/artifacts.yml). It builds the Wasm
-module, records GitHub build provenance, signs the module with Cosign and
-verifies the uploaded files before making the draft public. GitHub Releases
-ships `satz-plugin-syntect.wasm` and its `.sigstore.json` signature bundle.
+[Release artifacts](.github/workflows/artifacts.yml). It compresses the Wasm
+module with gzip, attests the compressed file and signs it with Cosign.
+The workflow verifies both uploads before publishing the release with
+`satz-plugin-syntect.wasm.gz` and its `.sigstore.json` signature bundle.
 The workflow uses the package name for the public filename and converts
 hyphens to underscores to locate Cargo’s build output.
 
@@ -63,7 +63,8 @@ module under the same version.
 Pin the expected repository and workflow in the registry policy. Follow the
 [release verification steps](README.md#verify-a-release) using the reviewed
 commit. Check the embedded plugin name, version and supported host range
-before adding the Wasm URL and SHA-256 digest to the catalogue.
+before adding the download URL and the SHA-256 digest of the compressed
+file to the catalogue.
 
 Reject digest changes for any previously accepted version. Keep the signature
 and provenance as review evidence. The installer checks the downloaded bytes
